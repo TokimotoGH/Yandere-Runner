@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Побег от Яндере — Чиби Раннер</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 12px;
+      touch-action: manipulation;
+    }
+    .card {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: fit-content;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: #475569;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .speed-pill {
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 13px;
+      color: #1e293b;
+    }
+    .icon-btn {
+      background: #f1f5f9;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      color: #334155;
+    }
+    .icon-btn:active { background: #e2e8f0; }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #ffe4ec 0%, #fff1f5 72%, #fde047 72%, #facc15 100%);
+      border: 1px solid #f1f5f9;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 500 / 280;
+      display: block;
+      cursor: pointer;
+    }
+
+    .buff-pill {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      z-index: 5;
+    }
+    .b-rare { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+    .b-epic { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    .b-legendary { background: #fef08a; color: #854d0e; border: 1px solid #fde047; }
+    .b-mythic { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; animation: pulse 0.25s infinite alternate; }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .play-corner-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      border: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      color: #1e293b;
+      z-index: 6;
+    }
+
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .screen-overlay h2 {
+      font-size: 24px;
+      color: #e11d48;
+      margin-bottom: 8px;
+    }
+    .screen-overlay p {
+      font-size: 13px;
+      color: #475569;
+      margin-bottom: 16px;
+      line-height: 1.45;
+      max-width: 360px;
+    }
+    .start-cta {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3);
+    }
+    .start-cta:active { transform: scale(0.97); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      padding: 4px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .metric-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-label {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .metric-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .trap-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .trap-section label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .trap-select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 15px;
+      font-weight: 500;
+      color: #0f172a;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .action-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn-jump {
+      width: 100%;
+      padding: 13px;
+      border-radius: 999px;
+      border: none;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-jump:active { background: #e2e8f0; }
+
+    .btn-place {
+      width: 100%;
+      padding: 14px;
+      border-radius: 999px;
+      border: none;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    }
+    .btn-place:active:not(:disabled) { transform: scale(0.98); }
+    .btn-place:disabled {
+      background: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header-row">
+    <div class="legend">
+      <div class="legend-item"><span class="dot" style="background:#3b82f6;"></span> Бегун</div>
+      <div class="legend-item"><span class="dot" style="background:#f43f5e;"></span> Яндере</div>
+      <div class="legend-item"><span class="dot" style="background:#d946ef;"></span> Ловушки и препятствия</div>
+    </div>
+    <div class="top-controls">
+      <div class="speed-pill">Скорость: <span id="topSpeedVal">1,0</span> м/с</div>
+      <button class="icon-btn" id="muteBtn" title="Звук">🔊</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="buff-pill" id="buffPill">Бонус</div>
+    <button class="play-corner-btn" id="pauseBtn" title="Пауза / Старт">▶</button>
+
+    <!-- Стартовый экран -->
+    <div class="screen-overlay" id="startOverlay">
+      <h2>Побег от Яндере 💕</h2>
+      <p>Прыгай через школьные препятствия и ставь ловушки, чтобы яндере не догнала тебя. После 2000 очков появляются редкие бонусы!</p>
+      <button class="start-cta" id="startBtn">Пуск игры</button>
+    </div>
+
+    <!-- Экран проигрыша -->
+    <div class="screen-overlay" id="gameOverOverlay" style="display: none;">
+      <h2>Ты пойман! 🔪💕</h2>
+      <p id="overText">Яндере догнала тебя! Твой счёт: 0</p>
+      <button class="start-cta" id="restartBtn">Запустить заново</button>
+    </div>
+
+    <svg id="gameSvg" viewBox="0 0 500 280">
+      <!-- Деревья сакуры на фоне -->
+      <g id="sakuraLayer"></g>
+      <!-- Линии скорости Mythic -->
+      <g id="speedLinesLayer"></g>
+      <!-- Дорожка -->
+      <rect x="0" y="202" width="500" height="78" fill="#fde047"/>
+      <rect x="0" y="202" width="500" height="4" fill="#facc15"/>
+      <g id="roadMarksLayer"></g>
+
+      <!-- Ловушки, препятствия, бонусы, эффекты -->
+      <g id="trapsLayer"></g>
+      <g id="obstaclesLayer"></g>
+      <g id="bonusesLayer"></g>
+      <g id="fxLayer"></g>
+
+      <!-- ЯНДЕРЕ -->
+      <g id="yandere" transform="translate(115, 174)">
+        <ellipse cx="0" cy="30" rx="16" ry="4" fill="rgba(0,0,0,0.12)"/>
+        <!-- Хвостик волос -->
+        <path d="M-12,-24 Q-32,-16 -26,8 Q-15,2 -10,-12" fill="#e11d48"/>
+        <!-- Ноги -->
+        <g id="yanLegL">
+          <rect x="-7" y="12" width="6" height="16" rx="3" fill="#ffe4e6"/>
+          <rect x="-8" y="22" width="8" height="6" rx="2" fill="#1e293b"/>
+        </g>
+        <g id="yanLegR">
+          <rect x="2" y="12" width="6" height="16" rx="3" fill="#ffe4e6"/>
+          <rect x="1" y="22" width="8" height="6" rx="2" fill="#1e293b"/>
+        </g>
+        <!-- Платье / форма -->
+        <path d="M-11,-2 L11,-2 L15,15 L-15,15 Z" fill="#1e293b"/>
+        <path d="M-9,-2 L9,-2 L10,6 L-10,6 Z" fill="#ffffff"/>
+        <circle cx="0" cy="2" r="2.5" fill="#f43f5e"/>
+        <!-- Голова -->
+        <circle cx="0" cy="-18" r="17" fill="#ffe4e6"/>
+        <path d="M-17,-18 C-17,-38 17,-38 17,-18 C11,-25 5,-17 0,-23 C-5,-17 -11,-25 -17,-18 Z" fill="#e11d48"/>
+        <!-- Глаза -->
+        <circle cx="-5" cy="-15" r="3.5" fill="#fff"/>
+        <circle cx="-4" cy="-15" r="2" fill="#be123c"/>
+        <circle cx="6" cy="-15" r="3.5" fill="#fff"/>
+        <circle cx="7" cy="-15" r="2" fill="#be123c"/>
+        <!-- Улыбка -->
+        <path d="M-3,-8 Q1,-4 5,-8" fill="none" stroke="#881337" stroke-width="1.5" stroke-linecap="round"/>
+        <!-- Статус -->
+        <text id="yanStatus" x="0" y="-42" text-anchor="middle" font-size="15">💕</text>
+      </g>
+
+      <!-- БЕГУН (ПАРЕНЬ) -->
+      <g id="boy" transform="translate(290, 174)">
+        <!-- Аура бонусов -->
+        <g id="boyAura" style="display: none;">
+          <circle id="auraRing" cx="0" cy="-4" r="30" fill="none" stroke="#a855f7" stroke-width="3" stroke-dasharray="6 4"/>
+          <g id="lightningFx" style="display: none;">
+            <polyline points="-28,-24 -18,-14 -24,-10 -14,2" fill="none" stroke="#eab308" stroke-width="2.5"/>
+            <polyline points="28,-22 18,-12 24,-8 14,4" fill="none" stroke="#eab308" stroke-width="2.5"/>
+          </g>
+        </g>
+
+        <ellipse cx="0" cy="30" rx="15" ry="4" fill="rgba(0,0,0,0.12)"/>
+        <!-- Ноги -->
+        <g id="boyLegL">
+          <rect x="-7" y="12" width="6" height="16" rx="3" fill="#1e3a8a"/>
+        </g>
+        <g id="boyLegR">
+          <rect x="2" y="12" width="6" height="16" rx="3" fill="#1e3a8a"/>
+        </g>
+        <!-- Синяя куртка и белая футболка -->
+        <rect x="-11" y="-2" width="22" height="16" rx="5" fill="#3b82f6"/>
+        <rect x="-4" y="-2" width="8" height="16" fill="#ffffff"/>
+        <!-- Голова -->
+        <circle cx="0" cy="-18" r="17" fill="#ffedd5"/>
+        <path d="M-17,-18 C-18,-38 18,-38 17,-18 C12,-25 5,-20 0,-25 C-6,-19 -12,-25 -17,-18 Z" fill="#451a03"/>
+        <!-- Глаза в панике -->
+        <circle cx="-5" cy="-15" r="3.5" fill="#fff"/>
+        <circle cx="-6" cy="-15" r="1.5" fill="#0f172a"/>
+        <circle cx="6" cy="-15" r="3.5" fill="#fff"/>
+        <circle cx="5" cy="-15" r="1.5" fill="#0f172a"/>
+        <!-- Волнительный рот и капля пота -->
+        <path d="M-4,-8 Q0,-11 4,-8" fill="none" stroke="#7c2d12" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M-13,-22 Q-16,-16 -13,-13 Q-10,-16 -13,-22 Z" fill="#38bdf8"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-box">
+      <span class="metric-label">Очки</span>
+      <span class="metric-val" id="scoreVal">0</span>
+    </div>
+    <div class="metric-box">
+      <span class="metric-label">Рекорд</span>
+      <span class="metric-val" id="bestVal">0</span>
+    </div>
+    <div class="metric-box">
+      <span class="metric-label">Скорость</span>
+      <span class="metric-val"><span id="bottomSpeedVal">1,0</span> м/с</span>
+    </div>
+  </div>
+
+  <div class="trap-section">
+    <label for="trapSelect">Выбор ловушки (перезарядка после расхода)</label>
+    <select id="trapSelect" class="trap-select">
+      <option value="pillow">Подушка 5/5</option>
+      <option value="bento">Бенто 3/3</option>
+      <option value="letter">Письмо 1/1</option>
+    </select>
+  </div>
+
+  <div class="action-btns">
+    <button class="btn-jump" id="jumpBtn">↑ Прыжок (Пробел)</button>
+    <button class="btn-place" id="placeTrapBtn">Поставить: Подушка (5/5)</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const gameSvg = document.getElementById('gameSvg');
+  const sakuraLayer = document.getElementById('sakuraLayer');
+  const speedLinesLayer = document.getElementById('speedLinesLayer');
+  const roadMarksLayer = document.getElementById('roadMarksLayer');
+  const trapsLayer = document.getElementById('trapsLayer');
+  const obstaclesLayer = document.getElementById('obstaclesLayer');
+  const bonusesLayer = document.getElementById('bonusesLayer');
+  const fxLayer = document.getElementById('fxLayer');
+
+  const boyEl = document.getElementById('boy');
+  const boyAura = document.getElementById('boyAura');
+  const auraRing = document.getElementById('auraRing');
+  const lightningFx = document.getElementById('lightningFx');
+  const yandereEl = document.getElementById('yandere');
+  const yanStatus = document.getElementById('yanStatus');
+
+  const scoreVal = document.getElementById('scoreVal');
+  const bestVal = document.getElementById('bestVal');
+  const topSpeedVal = document.getElementById('topSpeedVal');
+  const bottomSpeedVal = document.getElementById('bottomSpeedVal');
+  const buffPill = document.getElementById('buffPill');
+
+  const startOverlay = document.getElementById('startOverlay');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const overText = document.getElementById('overText');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const trapSelect = document.getElementById('trapSelect');
+  const jumpBtn = document.getElementById('jumpBtn');
+  const placeTrapBtn = document.getElementById('placeTrapBtn');
+
+  // --- Звук (Web Audio API) ---
+  let audioCtx = null;
+  let isMuted = false;
+  let bgmTimer = null;
+  let stepIdx = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, dur, type = 'square', vol = 0.06, slideTo = null) {
+    if (isMuted || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+
+  function playSfx(name) {
+    if (isMuted) return;
+    initAudio();
+    if (name === 'jump') playTone(320, 0.15, 'square', 0.06, 620);
+    else if (name === 'trap') playTone(520, 0.12, 'triangle', 0.08, 260);
+    else if (name === 'hit') playTone(160, 0.25, 'sawtooth', 0.1, 55);
+    else if (name === 'rare') {
+      playTone(523, 0.1, 'sine', 0.09);
+      setTimeout(() => playTone(784, 0.16, 'sine', 0.09), 90);
+    } else if (name === 'epic') {
+      playTone(440, 0.12, 'triangle', 0.1);
+      setTimeout(() => playTone(659, 0.2, 'triangle', 0.1), 100);
+    } else if (name === 'legendary') {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.13, 'square', 0.07), i * 65));
+    } else if (name === 'mythic') {
+      playTone(140, 0.42, 'sawtooth', 0.14, 40);
+      [587, 880, 1174].forEach((f, i) => setTimeout(() => playTone(f, 0.2, 'square', 0.08), i * 75));
+    } else if (name === 'gameover') {
+      [392, 349, 311, 261].forEach((f, i) => setTimeout(() => playTone(f, 0.2, 'sawtooth', 0.08), i * 150));
+    }
+  }
+
+  const notes = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1046, 987, 784, 659, 587];
+  function startMusic() {
+    stopMusic();
+    bgmTimer = setInterval(() => {
+      if (state !== 'playing' || isMuted) return;
+      playTone(notes[stepIdx % notes.length], 0.13, 'triangle', 0.03);
+      stepIdx++;
+    }, 205);
+  }
+  function stopMusic() {
+    if (bgmTimer) clearInterval(bgmTimer);
+  }
+
+  muteBtn.addEventListener('click', () => {
+    isMuted = !isMuted;
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    if (!isMuted) initAudio();
+  });
+
+  // --- Состояние игры ---
+  let state = 'start'; // start | playing | paused | gameover
+  let score = 0;
+  let bestScore = parseInt(localStorage.getItem('yandereWidgetBest') || '0', 10);
+  bestVal.textContent = bestScore.toLocaleString('ru-RU');
+
+  let baseSpeed = 1.0;
+  let currentSpeed = 1.0;
+  let time = 0;
+
+  const GROUND_Y = 174;
+  let boyX = 290;
+  let boyY = GROUND_Y;
+  let boyVy = 0;
+  let isJumping = false;
+  let slowTimer = 0;
+
+  let yanX = 115;
+  let yanStunTimer = 0;
+
+  let activeBuff = null;
+  let noSpawnTimer = 0;
+  let nextBonusMilestone = 2000;
+  let tempBannerTimer = 0;
+
+  let trees = [];
+  let roadMarks = [];
+  let speedLines = [];
+  let obstacles = [];
+  let traps = [];
+  let bonuses = [];
+  let fxItems = [];
+  let nextObstacleDist = 280;
+
+  // Ловушки
+  const trapConfig = {
+    pillow: { max: 5, count: 5, cd: 5.0, timer: 0, label: 'Подушка', icon: '🛏️', stun: 1.5 },
+    bento:  { max: 3, count: 3, cd: 10.0, timer: 0, label: 'Бенто', icon: '🍱', stun: 2.3 },
+    letter: { max: 1, count: 1, cd: 17.0, timer: 0, label: 'Письмо', icon: '💌', stun: 3.3 }
+  };
+
+  function updateTrapUI() {
+    const selectedKey = trapSelect.value;
+    Object.entries(trapConfig).forEach(([key, t]) => {
+      const opt = trapSelect.querySelector(`option[value="${key}"]`);
+      if (opt) {
+        opt.textContent = t.timer > 0
+          ? `${t.label} (КД ${t.timer.toFixed(1)}с)`
+          : `${t.label} ${t.count}/${t.max}`;
+      }
+    });
+
+    const cur = trapConfig[selectedKey];
+    if (cur.timer > 0) {
+      placeTrapBtn.disabled = true;
+      placeTrapBtn.textContent = `Перезарядка: ${cur.timer.toFixed(1)}с`;
+    } else {
+      placeTrapBtn.disabled = false;
+      placeTrapBtn.textContent = `Поставить: ${cur.label} (${cur.count}/${cur.max})`;
+    }
+  }
+
+  trapSelect.addEventListener('change', updateTrapUI);
+
+  function placeSelectedTrap() {
+    if (state !== 'playing') return;
+    const key = trapSelect.value;
+    const t = trapConfig[key];
+    if (!t || t.timer > 0 || t.count <= 0) return;
+
+    t.count--;
+    if (t.count === 0) t.timer = t.cd;
+    updateTrapUI();
+    playSfx('trap');
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const tx = boyX - 18;
+    g.setAttribute('transform', `translate(${tx}, 196)`);
+    g.innerHTML = `<text x="0" y="0" text-anchor="middle" font-size="20">${t.icon}</text>`;
+    trapsLayer.appendChild(g);
+    traps.push({ x: tx, stun: t.stun, icon: t.icon, el: g });
+  }
+
+  placeTrapBtn.addEventListener('click', placeSelectedTrap);
+
+  function triggerJump() {
+    if (state !== 'playing') return;
+    if (!isJumping) {
+      isJumping = true;
+      boyVy = -11.6;
+      playSfx('jump');
+    }
+  }
+
+  jumpBtn.addEventListener('click', triggerJump);
+  gameSvg.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    triggerJump();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      if (state === 'playing') triggerJump();
+    } else if (e.key === '1') {
+      trapSelect.value = 'pillow';
+      placeSelectedTrap();
+    } else if (e.key === '2') {
+      trapSelect.value = 'bento';
+      placeSelectedTrap();
+    } else if (e.key === '3') {
+      trapSelect.value = 'letter';
+      placeSelectedTrap();
+    }
+  });
+
+  // Инициализация деревьев сакуры и дорожных полос (в стиле скриншота)
+  function initEnvironment() {
+    sakuraLayer.innerHTML = '';
+    roadMarksLayer.innerHTML = '';
+    speedLinesLayer.innerHTML = '';
+    trees = [];
+    roadMarks = [];
+    speedLines = [];
+
+    for (let i = 0; i < 4; i++) {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.innerHTML = `
+        <rect x="-5" y="-38" width="10" height="38" fill="#78350f"/>
+        <circle cx="-12" cy="-48" r="22" fill="#f472b6" opacity="0.85"/>
+        <circle cx="12" cy="-45" r="20" fill="#f9a8d4" opacity="0.9"/>
+        <circle cx="0" cy="-62" r="24" fill="#f472b6" opacity="0.9"/>
+      `;
+      sakuraLayer.appendChild(g);
+      trees.push({ el: g, x: i * 165 + 40 });
+    }
+
+    for (let i = 0; i < 8; i++) {
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', i * 75);
+      r.setAttribute('y', 236);
+      r.setAttribute('width', 36);
+      r.setAttribute('height', 6);
+      r.setAttribute('rx', 3);
+      r.setAttribute('fill', '#fef08a');
+      roadMarksLayer.appendChild(r);
+      roadMarks.push({ el: r, x: i * 75 });
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('stroke', '#ef4444');
+      l.setAttribute('stroke-width', '2.5');
+      l.setAttribute('opacity', '0');
+      speedLinesLayer.appendChild(l);
+      speedLines.push({ el: l, x: Math.random() * 500, y: 20 + Math.random() * 170, len: 45 + Math.random() * 65 });
+    }
+  }
+
+  const obstacleIcons = ['📚', '🪑', '🐈‍⬛', '🪴'];
+  function spawnObstacleGroup() {
+    let maxCount = 1;
+    if (score >= 1500) maxCount = 3;
+    else if (score >= 500) maxCount = 2;
+
+    const count = 1 + Math.floor(Math.random() * maxCount);
+    const gap = 30;
+
+    for (let i = 0; i < count; i++) {
+      const icon = obstacleIcons[Math.floor(Math.random() * obstacleIcons.length)];
+      const ox = 525 + i * gap;
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `translate(${ox}, 198)`);
+      g.innerHTML = `<text x="0" y="0" text-anchor="middle" font-size="22">${icon}</text>`;
+      obstaclesLayer.appendChild(g);
+      obstacles.push({ x: ox, el: g, passed: false });
+    }
+
+    const spd = Math.min(3.5, baseSpeed);
+    nextObstacleDist = 230 + spd * 45 + Math.random() * 80;
+  }
+
+  function trySpawnBonus() {
+    if (activeBuff || bonuses.length > 0) return;
+    if (Math.random() > 0.47) return;
+
+    const roll = Math.random();
+    let rarity = 'rare';
+    let color = '#38bdf8';
+    let label = 'R';
+
+    if (roll < 0.08) { rarity = 'mythic'; color = '#ef4444'; label = 'M'; }
+    else if (roll < 0.24) { rarity = 'legendary'; color = '#eab308'; label = 'L'; }
+    else if (roll < 0.52) { rarity = 'epic'; color = '#a855f7'; label = 'E'; }
+
+    const bx = 530;
+    const by = 135;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('transform', `translate(${bx}, ${by})`);
+    g.innerHTML = `
+      <circle cx="0" cy="0" r="14" fill="${color}" opacity="0.3"/>
+      <circle cx="0" cy="0" r="10" fill="${color}" stroke="#fff" stroke-width="1.5"/>
+      <text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">${label}</text>
+    `;
+    bonusesLayer.appendChild(g);
+    bonuses.push({ x: bx, y: by, rarity, el: g });
+  }
+
+  function triggerShockwave(x, y, color) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', x);
+    c.setAttribute('cy', y);
+    c.setAttribute('r', '10');
+    c.setAttribute('fill', 'none');
+    c.setAttribute('stroke', color);
+    c.setAttribute('stroke-width', '4');
+    fxLayer.appendChild(c);
+    fxItems.push({ el: c, r: 10, life: 20 });
+  }
+
+  function activateBonus(rarity) {
+    if (activeBuff) return;
+    playSfx(rarity);
+
+    if (rarity === 'rare') {
+      const pts = 100 + Math.floor(Math.random() * 201);
+      score += pts;
+      triggerShockwave(boyX, boyY - 10, '#38bdf8');
+      buffPill.className = 'buff-pill b-rare';
+      buffPill.textContent = `Rare: +${pts} очков`;
+      buffPill.style.display = 'flex';
+      tempBannerTimer = 2.0;
+    } else if (rarity === 'epic') {
+      activeBuff = { type: 'epic', name: 'Epic Щит', cls: 'b-epic', remaining: 10.0 };
+      triggerShockwave(boyX, boyY - 10, '#a855f7');
+    } else if (rarity === 'legendary') {
+      activeBuff = { type: 'legendary', name: 'Legendary x2', cls: 'b-legendary', remaining: 5.0 };
+      triggerShockwave(boyX, boyY - 10, '#eab308');
+    } else if (rarity === 'mythic') {
+      activeBuff = { type: 'mythic', name: 'Mythic 999 м/с', cls: 'b-mythic', remaining: 2.5 };
+      triggerShockwave(boyX, boyY - 10, '#ef4444');
+    }
+  }
+
+  function formatSpeed(val) {
+    return val === 999 ? '999' : val.toFixed(1).replace('.', ',');
+  }
+
+  let lastTs = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+
+    if (state === 'playing') {
+      time += dt;
+
+      let refreshUI = false;
+      Object.values(trapConfig).forEach(t => {
+        if (t.timer > 0) {
+          t.timer = Math.max(0, t.timer - dt);
+          if (t.timer === 0) t.count = t.max;
+          refreshUI = true;
+        }
+      });
+      if (refreshUI) updateTrapUI();
+
+      baseSpeed = 1.0 + Math.floor(score / 100) * 0.3;
+
+      let speedMult = 1.0;
+      let scoreMult = 1.0;
+
+      if (slowTimer > 0) {
+        slowTimer = Math.max(0, slowTimer - dt);
+        speedMult *= 0.52;
+      }
+
+      if (activeBuff) {
+        activeBuff.remaining -= dt;
+        buffPill.className = `buff-pill ${activeBuff.cls}`;
+        buffPill.textContent = `${activeBuff.name}: ${activeBuff.remaining.toFixed(1)}с`;
+        buffPill.style.display = 'flex';
+
+        if (activeBuff.type === 'epic') {
+          boyAura.style.display = 'block';
+          auraRing.setAttribute('stroke', '#a855f7');
+          lightningFx.style.display = 'none';
+        } else if (activeBuff.type === 'legendary') {
+          speedMult = 2.0;
+          scoreMult = 1.5;
+          boyAura.style.display = 'block';
+          auraRing.setAttribute('stroke', '#eab308');
+          lightningFx.style.display = 'block';
+        } else if (activeBuff.type === 'mythic') {
+          scoreMult = 2.0;
+          boyAura.style.display = 'block';
+          auraRing.setAttribute('stroke', '#ef4444');
+          lightningFx.style.display = 'block';
+        }
+
+        if (activeBuff.remaining <= 0) {
+          if (activeBuff.type === 'legendary' || activeBuff.type === 'mythic') {
+            noSpawnTimer = 2.0;
+          }
+          activeBuff = null;
+          boyAura.style.display = 'none';
+          buffPill.style.display = 'none';
+        }
+      } else if (tempBannerTimer > 0) {
+        tempBannerTimer -= dt;
+        if (tempBannerTimer <= 0) buffPill.style.display = 'none';
+      }
+
+      const isMythic = activeBuff && activeBuff.type === 'mythic';
+      currentSpeed = isMythic ? 999 : +(baseSpeed * speedMult).toFixed(1);
+      const spdStr = formatSpeed(currentSpeed);
+      topSpeedVal.textContent = spdStr;
+      bottomSpeedVal.textContent = spdStr;
+
+      const worldPxPerSec = isMythic ? 1600 : (180 + currentSpeed * 75);
+
+      const targetBoyX = Math.min(255, 290 - (baseSpeed - 1.0) * 10);
+      boyX += (targetBoyX - boyX) * 4 * dt;
+
+      if (isJumping) {
+        boyY += boyVy;
+        boyVy += 0.62;
+        if (boyY >= GROUND_Y) {
+          boyY = GROUND_Y;
+          boyVy = 0;
+          isJumping = false;
+        }
+      }
+
+      const runFreq = time * (isMythic ? 45 : (11 + currentSpeed * 2.8));
+      const bob = isJumping ? 0 : Math.abs(Math.sin(runFreq)) * 3.5;
+      const legAngle = isJumping ? 25 : Math.sin(runFreq) * 36;
+      boyEl.setAttribute('transform', `translate(${boyX}, ${boyY - bob})`);
+      document.getElementById('boyLegL').setAttribute('transform', `rotate(${legAngle}, -4, 12)`);
+      document.getElementById('boyLegR').setAttribute('transform', `rotate(${-legAngle}, 5, 12)`);
+
+      speedLines.forEach(sl => {
+        if (isMythic) {
+          sl.x -= 1900 * dt;
+          if (sl.x < -80) sl.x = 520;
+          sl.el.setAttribute('x1', sl.x);
+          sl.el.setAttribute('y1', sl.y);
+          sl.el.setAttribute('x2', sl.x + sl.len);
+          sl.el.setAttribute('y2', sl.y);
+          sl.el.setAttribute('opacity', '0.7');
+        } else {
+          sl.el.setAttribute('opacity', '0');
+        }
+      });
+
+      trees.forEach(t => {
+        t.x -= worldPxPerSec * 0.45 * dt;
+        if (t.x < -40) t.x += 660;
+        t.el.setAttribute('transform', `translate(${t.x}, 202)`);
+      });
+
+      roadMarks.forEach(m => {
+        m.x -= worldPxPerSec * dt;
+        if (m.x < -45) m.x += 600;
+        m.el.setAttribute('x', m.x);
+      });
+
+      if (noSpawnTimer > 0) {
+        noSpawnTimer -= dt;
+      } else {
+        nextObstacleDist -= worldPxPerSec * dt;
+        if (nextObstacleDist <= 0) spawnObstacleGroup();
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const ob = obstacles[i];
+        ob.x -= worldPxPerSec * dt;
+        ob.el.setAttribute('transform', `translate(${ob.x}, 198)`);
+
+        if (!ob.passed && Math.abs(ob.x - boyX) < 15 && boyY > GROUND_Y - 18) {
+          ob.passed = true;
+          if (isMythic) {
+            triggerShockwave(ob.x, 188, '#ef4444');
+            ob.el.remove();
+            obstacles.splice(i, 1);
+            continue;
+          } else if (activeBuff && activeBuff.type === 'epic') {
+            triggerShockwave(ob.x, 188, '#a855f7');
+            ob.el.remove();
+            obstacles.splice(i, 1);
+            continue;
+          } else {
+            slowTimer = 1.25;
+            playSfx('hit');
+          }
+        }
+
+        if (ob.x < -40) {
+          ob.el.remove();
+          obstacles.splice(i, 1);
+        }
+      }
+
+      for (let i = traps.length - 1; i >= 0; i--) {
+        const tr = traps[i];
+        tr.x -= worldPxPerSec * dt;
+        tr.el.setAttribute('transform', `translate(${tr.x}, 196)`);
+
+        if (Math.abs(tr.x - yanX) < 18) {
+          yanStunTimer = tr.stun;
+          yanStatus.textContent = tr.icon === '💌' ? '😍' : '💫';
+          tr.el.remove();
+          traps.splice(i, 1);
+          continue;
+        }
+
+        if (tr.x < -30) {
+          tr.el.remove();
+          traps.splice(i, 1);
+        }
+      }
+
+      for (let i = bonuses.length - 1; i >= 0; i--) {
+        const b = bonuses[i];
+        b.x -= worldPxPerSec * dt;
+        const fy = b.y + Math.sin(time * 6) * 5;
+        b.el.setAttribute('transform', `translate(${b.x}, ${fy})`);
+
+        if (Math.abs(b.x - boyX) < 22 && Math.abs(fy - (boyY - 12)) < 30) {
+          activateBonus(b.rarity);
+          b.el.remove();
+          bonuses.splice(i, 1);
+          continue;
+        }
+
+        if (b.x < -30) {
+          b.el.remove();
+          bonuses.splice(i, 1);
+        }
+      }
+
+      if (yanStunTimer > 0) {
+        yanStunTimer = Math.max(0, yanStunTimer - dt);
+        yanX -= worldPxPerSec * 0.45 * dt;
+        yanX = Math.max(35, yanX);
+      } else {
+        yanStatus.textContent = (boyX - yanX < 85) ? '🔪' : '💕';
+        const desiredGap = (slowTimer > 0) ? 8 : 135;
+        const targetYanX = boyX - desiredGap;
+        if (yanX < targetYanX) {
+          const catchSpeed = (slowTimer > 0) ? 115 : 55;
+          yanX = Math.min(targetYanX, yanX + catchSpeed * dt);
+        } else if (!isMythic && slowTimer <= 0) {
+          yanX = Math.max(targetYanX, yanX - 25 * dt);
+        }
+      }
+
+      const yanFreq = yanStunTimer > 0 ? 0 : time * (11 + baseSpeed * 2.8);
+      const yanBob = yanStunTimer > 0 ? 0 : Math.abs(Math.sin(yanFreq)) * 3.5;
+      const yanLeg = yanStunTimer > 0 ? 0 : Math.sin(yanFreq) * 35;
+      yandereEl.setAttribute('transform', `translate(${yanX}, ${GROUND_Y - yanBob})`);
+      document.getElementById('yanLegL').setAttribute('transform', `rotate(${yanLeg}, -4, 12)`);
+      document.getElementById('yanLegR').setAttribute('transform', `rotate(${-yanLeg}, 5, 12)`);
+
+      for (let i = fxItems.length - 1; i >= 0; i--) {
+        const fx = fxItems[i];
+        fx.r += 8;
+        fx.life--;
+        fx.el.setAttribute('r', fx.r);
+        fx.el.setAttribute('opacity', fx.life / 20);
+        if (fx.life <= 0) {
+          fx.el.remove();
+          fxItems.splice(i, 1);
+        }
+      }
+
+      const ptsRate = isMythic ? 280 : (40 + baseSpeed * 15) * scoreMult;
+      score += ptsRate * dt;
+      const intScore = Math.floor(score);
+      scoreVal.textContent = intScore.toLocaleString('ru-RU');
+
+      if (intScore >= nextBonusMilestone) {
+        trySpawnBonus();
+        nextBonusMilestone += 300;
+      }
+
+      if (!isMythic && boyX - yanX <= 26) {
+        endGame(intScore);
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    initAudio();
+    state = 'playing';
+    pauseBtn.textContent = '⏸';
+    score = 0;
+    baseSpeed = 1.0;
+    currentSpeed = 1.0;
+    boyX = 290;
+    boyY = GROUND_Y;
+    boyVy = 0;
+    isJumping = false;
+    slowTimer = 0;
+    yanX = 115;
+    yanStunTimer = 0;
+    activeBuff = null;
+    noSpawnTimer = 0;
+    nextBonusMilestone = 2000;
+    nextObstacleDist = 280;
+
+    obstacles.forEach(o => o.el.remove());
+    traps.forEach(t => t.el.remove());
+    bonuses.forEach(b => b.el.remove());
+    fxItems.forEach(f => f.el.remove());
+    obstacles = [];
+    traps = [];
+    bonuses = [];
+    fxItems = [];
+
+    Object.values(trapConfig).forEach(t => {
+      t.count = t.max;
+      t.timer = 0;
+    });
+    updateTrapUI();
+
+    boyAura.style.display = 'none';
+    buffPill.style.display = 'none';
+    startOverlay.style.display = 'none';
+    gameOverOverlay.style.display = 'none';
+
+    startMusic();
+  }
+
+  function endGame(finalScore) {
+    state = 'gameover';
+    pauseBtn.textContent = '▶';
+    stopMusic();
+    playSfx('gameover');
+
+    if (finalScore > bestScore) {
+      bestScore = finalScore;
+      localStorage.setItem('yandereWidgetBest', bestScore);
+      bestVal.textContent = bestScore.toLocaleString('ru-RU');
+    }
+
+    overText.textContent = `Яндере наконец-то догнала тебя! Твой счёт: ${finalScore.toLocaleString('ru-RU')}`;
+    gameOverOverlay.style.display = 'flex';
+  }
+
+  pauseBtn.addEventListener('click', () => {
+    if (state === 'playing') {
+      state = 'paused';
+      pauseBtn.textContent = '▶';
+      stopMusic();
+    } else if (state === 'paused') {
+      state = 'playing';
+      pauseBtn.textContent = '⏸';
+      startMusic();
+    } else if (state === 'start') {
+      startGame();
+    }
+  });
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+
+  initEnvironment();
+  updateTrapUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
